@@ -14,7 +14,6 @@
             --border-color: #d1d5db;
             --text-main: #1c1e21;
         }
-
         [data-theme="dark"] {
             --bg-base: #070a13;
             --bg-surface: #0f172a;
@@ -23,46 +22,31 @@
             --border-color: #334155;
             --text-main: #f8fafc;
         }
-
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; transition: background 0.3s ease; }
         body { background-color: var(--bg-base); color: var(--text-main); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-
-        header {
-            padding: 15px 5%; background: var(--bg-surface);
-            border-bottom: 1px solid var(--border-color);
-            display: flex; justify-content: space-between; align-items: center;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 100;
-        }
-
+        header { padding: 15px 5%; background: var(--bg-surface); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 100; }
         .brand-logo { font-size: 1.3rem; font-weight: 800; }
         .brand-logo span { color: #0084ff; }
-
         .controls { display: flex; gap: 10px; }
         .ctrl-btn { background: var(--bg-base); border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 0.8rem; }
-
         #chat-canvas { flex: 1; overflow-y: auto; padding: 20px 5%; display: flex; flex-direction: column; gap: 15px; }
-
         .message-row { display: flex; width: 100%; animation: fadeIn 0.2s; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         .user-row { justify-content: flex-end; }
         .ai-row { justify-content: flex-start; }
-
-        .bubble { max-width: 80%; padding: 12px 16px; border-radius: 18px; line-height: 1.4; font-size: 0.95rem; word-wrap: break-word; }
+        .bubble { max-width: 80%; padding: 12px 16px; border-radius: 18px; line-height: 1.4; font-size: 0.95rem; word-wrap: break-word; white-space: pre-wrap; }
         .user-bubble { background: var(--bg-bubble-user); color: #fff; border-bottom-right-radius: 4px; }
         .ai-bubble { background: var(--bg-bubble-ai); color: var(--text-main); border-bottom-left-radius: 4px; }
-
         .input-deck { padding: 15px 5% 25px 5%; background: var(--bg-base); border-top: 1px solid var(--border-color); }
         .pill-wrapper { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 30px; display: flex; align-items: center; padding: 5px 8px; }
         #user-prompt { flex: 1; border: none; background: transparent; color: var(--text-main); padding: 10px 15px; outline: none; font-size: 1rem; }
         .submit-trigger { background: #0084ff; color: #fff; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-
-        /* Settings Modal */
+        .submit-trigger:disabled { opacity: 0.5; cursor: not-allowed; }
         #settings-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; }
         .modal { background: var(--bg-surface); padding: 25px; border-radius: 20px; width: 85%; max-width: 400px; border: 1px solid var(--border-color); }
         .modal h2 { margin-bottom: 20px; font-size: 1.2rem; }
         .setting-item { margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
         .close-btn { margin-top: 10px; width: 100%; padding: 10px; border-radius: 10px; border: none; background: #0084ff; color: white; cursor: pointer; }
-
         .wave { display: flex; gap: 4px; }
         .dot { width: 6px; height: 6px; background: #888; border-radius: 50%; animation: jump 1.4s infinite; }
         .dot:nth-child(2) { animation-delay: 0.2s; }
@@ -71,7 +55,6 @@
     </style>
 </head>
 <body>
-
     <header>
         <div class="brand-logo">MTANI<span>TECH</span> AI</div>
         <div class="controls">
@@ -84,18 +67,17 @@
 
     <div class="input-deck">
         <div class="pill-wrapper">
-            <input type="text" id="user-prompt" placeholder="Message..." onkeydown="if(event.key==='Enter')handleSubmission()">
-            <button class="submit-trigger" onclick="handleSubmission()">↑</button>
+            <input type="text" id="user-prompt" placeholder="Message..." autocomplete="off" onkeydown="if(event.key==='Enter')handleSubmission()">
+            <button class="submit-trigger" id="send-btn" onclick="handleSubmission()">↑</button>
         </div>
     </div>
 
-    <!-- Settings Overlay -->
-    <div id="settings-overlay">
+    <div id="settings-overlay" onclick="if(event.target===this) toggleModal()">
         <div class="modal">
             <h2>Settings</h2>
             <div class="setting-item">
                 <span>Dark Mode</span>
-                <input type="checkbox" id="theme-toggle" onchange="switchTheme()"
+                <input type="checkbox" id="theme-toggle" onchange="switchTheme()">
             </div>
             <div class="setting-item">
                 <small>Chat history is automatically saved locally.</small>
@@ -105,8 +87,8 @@
     </div>
 
     <script>
-        const API_KEY = 'AIzaSyAmexSA3fnNVrfN0BVtDW6U2fBsIeb0SQ4';
-        const API_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${API_KEY}`;
+        // HAKUNA API KEY HAPA - Key iko server kwenye Vercel
+        const API_ENDPOINT = `/api/chat`;
         
         let messageHistory = JSON.parse(localStorage.getItem('chatHistory')) || [
             { role: "user", parts: [{ text: "Instruction: Be brief and use English." }] },
@@ -115,8 +97,8 @@
 
         const chatCanvas = document.getElementById('chat-canvas');
         const userPrompt = document.getElementById('user-prompt');
+        const sendBtn = document.getElementById('send-btn');
 
-        // Load History on start
         window.onload = () => {
             messageHistory.slice(2).forEach(msg => createRow(msg.parts[0].text, msg.role === 'user' ? 'user' : 'ai'));
             if(localStorage.getItem('theme') === 'dark') {
@@ -136,44 +118,58 @@
             modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
         }
 
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
         async function handleSubmission() {
             const text = userPrompt.value.trim();
-            if (!text) return;
+            if (!text || sendBtn.disabled) return;
 
             createRow(text, 'user');
             userPrompt.value = '';
             messageHistory.push({ role: "user", parts: [{ text: text }] });
+            // Weka kikomo - tuma ujumbe 20 wa mwisho tu ili isiwe kubwa
+            if(messageHistory.length > 21) messageHistory = [messageHistory[0], messageHistory[1], ...messageHistory.slice(-19)];
             saveChat();
 
+            sendBtn.disabled = true;
             const loader = createLoader();
             try {
                 const response = await fetch(API_ENDPOINT, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contents: messageHistory })
+                    body: JSON.stringify({ history: messageHistory })
                 });
 
                 const data = await response.json();
                 loader.remove();
+                sendBtn.disabled = false;
 
-                if (data.candidates) {
+                if (data.candidates && data.candidates[0]) {
                     const reply = data.candidates[0].content.parts[0].text;
                     createRow(reply, 'ai');
                     messageHistory.push({ role: "model", parts: [{ text: reply }] });
                     saveChat();
                 } else {
-                    createRow("API Error. Check key or internet.", "ai");
+                    createRow(data.error || "API Error. Jaribu tena.", "ai");
                 }
             } catch (err) {
                 loader.remove();
-                createRow("Connection failed.", "ai");
+                sendBtn.disabled = false;
+                createRow("Connection failed. Angalia internet.", "ai");
             }
         }
 
         function createRow(text, type) {
             const row = document.createElement('div');
             row.className = `message-row ${type}-row`;
-            row.innerHTML = `<div class="bubble ${type}-bubble">${text.replace(/\n/g, '<br>')}</div>`;
+            const bubble = document.createElement('div');
+            bubble.className = `bubble ${type}-bubble`;
+            bubble.innerHTML = escapeHtml(text).replace(/\n/g, '<br>');
+            row.appendChild(bubble);
             chatCanvas.appendChild(row);
             chatCanvas.scrollTop = chatCanvas.scrollHeight;
         }
